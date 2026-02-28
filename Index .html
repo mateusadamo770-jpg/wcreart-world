@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel do Autor</title>
+    <style>
+        body {
+            background: #5a0ea3;
+            color: white;
+            font-family: 'PT Serif', serif;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: #6a1bb1;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        h1 { text-align: center; margin-bottom: 20px; }
+        input, textarea {
+            width: 100%;
+            margin: 10px 0;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            box-sizing: border-box; /* Garante que o padding não quebre a largura */
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #9d4edd;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            transition: 0.3s;
+        }
+        button:hover { background: #bc8aeb; }
+        #painel { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Painel do Autor</h1>
+
+        <div id="loginSection">
+            <input id="email" type="email" placeholder="Seu E-mail">
+            <input id="senha" type="password" placeholder="Sua Senha">
+            <button id="btnEntrar">Entrar no Painel</button>
+        </div>
+
+        <div id="painel">
+            <h2>Publicar Novo Livro</h2>
+            <input id="titulo" placeholder="Título da Obra">
+            <textarea id="sinopse" rows="4" placeholder="Sinopse do livro"></textarea>
+            <textarea id="capitulo" rows="6" placeholder="Texto do capítulo inicial..."></textarea>
+            <button id="btnPublicar">Publicar Livro Agora</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        /* ATENÇÃO: Substitua os dados abaixo pelos dados do seu 
+           projeto no Console do Firebase (Configurações do Projeto).
+        */
+        const firebaseConfig = {
+            apiKey: "SUA_CHAVE_AQUI",
+            authDomain: "SEU_DOMINIO.firebaseapp.com",
+            projectId: "SEU_PROJETO_ID",
+            storageBucket: "SEU_PROJETO.appspot.com",
+            messagingSenderId: "SEU_ID",
+            appId: "SEU_APP_ID"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Elementos da tela
+        const loginSection = document.getElementById("loginSection");
+        const painel = document.getElementById("painel");
+
+        // Função de Login
+        document.getElementById("btnEntrar").onclick = async () => {
+            const email = document.getElementById("email").value;
+            const senha = document.getElementById("senha").value;
+
+            try {
+                await signInWithEmailAndPassword(auth, email, senha);
+                loginSection.style.display = "none";
+                painel.style.display = "block";
+                alert("Acesso concedido!");
+            } catch (error) {
+                alert("Erro ao entrar: " + error.message);
+            }
+        };
+
+        // Função de Publicar
+        document.getElementById("btnPublicar").onclick = async () => {
+            const titulo = document.getElementById("titulo").value;
+            const sinopse = document.getElementById("sinopse").value;
+            const texto = document.getElementById("capitulo").value;
+
+            if(!titulo || !texto) {
+                alert("Por favor, preencha o título e o texto do capítulo.");
+                return;
+            }
+
+            try {
+                await addDoc(collection(db, "livros"), {
+                    titulo: titulo,
+                    sinopse: sinopse,
+                    capitulos: [
+                        { titulo: "Capítulo 1", texto: texto }
+                    ],
+                    dataPublicacao: new Date()
+                });
+
+                alert("Sucesso! O livro foi publicado na biblioteca.");
+                // Limpar campos
+                document.getElementById("titulo").value = "";
+                document.getElementById("sinopse").value = "";
+                document.getElementById("capitulo").value = "";
+            } catch (error) {
+                alert("Erro ao publicar: " + error.message);
+            }
+        };
+    </script>
+</body>
+</html>
